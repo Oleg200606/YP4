@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Магазин - SportNutrition</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+
+<body>
+    <!-- Навигационная панель -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-dumbbell me-2"></i>SportNutrition
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/store">
+                    <i class="fas fa-store me-1"></i>Магазин
+                </a>
+                <div sec:authorize="isAuthenticated()" class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-user me-1"></i>
+                        <span sec:authentication="name"></span>
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="/cart">
+                                <i class="fas fa-shopping-cart me-2"></i>Корзина
+                                <span th:if="${totalItems != null && totalItems > 0}"
+                                    class="badge bg-primary rounded-pill" th:text="${totalItems}"></span>
+                            </a></li>
+                        <li><a class="dropdown-item" href="/orders">
+                                <i class="fas fa-list-alt me-2"></i>Мои заказы
+                            </a></li>
+                        <li>
+                            <hr class="dropdown-divider">
+                        </li>
+                        <li sec:authorize="hasRole('ADMIN')">
+                            <a class="dropdown-item" href="/admin/products">
+                                <i class="fas fa-cog me-2"></i>Админ панель
+                            </a>
+                        </li>
+                        <li>
+                            <form th:action="@{/logout}" method="post" class="d-inline">
+                                <button type="submit" class="dropdown-item">
+                                    <i class="fas fa-sign-out-alt me-2"></i>Выйти
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+                <div sec:authorize="!isAuthenticated()" class="nav-item">
+                    <a class="nav-link" href="/login">
+                        <i class="fas fa-sign-in-alt me-1"></i>Войти
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Фильтры и поиск -->
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-md-3">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Фильтры</h5>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/store}" method="get">
+                            <div class="mb-3">
+                                <label class="form-label">Категория</label>
+                                <select name="category" class="form-select">
+                                    <option value="">Все категории</option>
+                                    <option th:each="category : ${categories}" th:value="${category}"
+                                        th:text="${category}" th:selected="${currentCategory == category}"></option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Бренд</label>
+                                <select name="brand" class="form-select">
+                                    <option value="">Все бренды</option>
+                                    <option th:each="brand : ${brands}" th:value="${brand}" th:text="${brand}"
+                                        th:selected="${currentBrand == brand}"></option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Поиск</label>
+                                <input type="text" name="search" class="form-control" th:value="${currentSearch}"
+                                    placeholder="Название товара...">
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Применить</button>
+                            <a href="/store" class="btn btn-outline-secondary w-100 mt-2">Сбросить</a>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Список товаров -->
+            <div class="col-md-9">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2>Товары</h2>
+                    <div class="btn-group">
+                        <a href="/store?sort=price_asc" class="btn btn-outline-primary">По цене ↑</a>
+                        <a href="/store?sort=price_desc" class="btn btn-outline-primary">По цене ↓</a>
+                    </div>
+                </div>
+
+                <!-- Сообщения -->
+                <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <span th:text="${success}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <div class="row">
+                    <div th:each="product : ${products}" class="col-lg-4 col-md-6 mb-4">
+                        <div class="card h-100">
+                            <img th:src="${product.imageUrl ?: '/images/placeholder.jpg'}" class="card-img-top"
+                                alt="Product image" style="height: 200px; object-fit: cover;">
+                            <div class="card-body d-flex flex-column">
+                                <h5 class="card-title" th:text="${product.name}"></h5>
+                                <p class="card-text flex-grow-1" th:text="${product.description}"></p>
+                                <div class="mt-auto">
+                                    <p class="card-text">
+                                        <strong th:text="${'₽' + #numbers.formatDecimal(product.price, 1, 2)}"></strong>
+                                    </p>
+                                    <p class="card-text">
+                                        <small class="text-muted"
+                                            th:text="${product.brand + ' • ' + product.category}"></small>
+                                    </p>
+                                    <div class="d-grid gap-2">
+                                        <a th:href="@{/store/product/{id}(id=${product.id})}"
+                                            class="btn btn-outline-primary">Подробнее</a>
+                                        <form th:action="@{/cart/add}" method="post" class="d-inline"
+                                            sec:authorize="isAuthenticated()">
+                                            <input type="hidden" name="productId" th:value="${product.id}">
+                                            <button type="submit" class="btn btn-primary w-100">
+                                                <i class="fas fa-cart-plus me-1"></i>В корзину
+                                            </button>
+                                        </form>
+                                        <div sec:authorize="!isAuthenticated()">
+                                            <a href="/login" class="btn btn-primary w-100">
+                                                <i class="fas fa-cart-plus me-1"></i>В корзину
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Если товаров нет -->
+                <div th:if="${#lists.isEmpty(products)}" class="text-center py-5">
+                    <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                    <h4>Товары не найдены</h4>
+                    <p class="text-muted">Попробуйте изменить параметры поиска</p>
+                    <a href="/store" class="btn btn-primary">Показать все товары</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

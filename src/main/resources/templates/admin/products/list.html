@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Управление товарами - SportNutrition</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-dumbbell me-2"></i>SportNutrition
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/store">
+                    <i class="fas fa-store me-1"></i>Магазин
+                </a>
+                <div class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-user me-1"></i>
+                        <span sec:authentication="name"></span>
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="/cart">
+                                <i class="fas fa-shopping-cart me-2"></i>Корзина
+                            </a></li>
+                        <li><a class="dropdown-item" href="/orders">
+                                <i class="fas fa-list-alt me-2"></i>Мои заказы
+                            </a></li>
+                        <li>
+                            <hr class="dropdown-divider">
+                        </li>
+                        <li><a class="dropdown-item" href="/admin/products">
+                                <i class="fas fa-cog me-2"></i>Админ панель
+                            </a></li>
+                        <li>
+                            <form th:action="@{/logout}" method="post" class="d-inline">
+                                <button type="submit" class="dropdown-item">
+                                    <i class="fas fa-sign-out-alt me-2"></i>Выйти
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-3 col-lg-2 bg-light sidebar">
+                <div class="position-sticky pt-3">
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link active" href="/admin/products">
+                                <i class="fas fa-box me-2"></i>Товары
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/admin/orders">
+                                <i class="fas fa-list-alt me-2"></i>Заказы
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Main content -->
+            <div class="col-md-9 col-lg-10">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2>
+                        <i class="fas fa-box me-2"></i>Управление товарами
+                    </h2>
+                    <a href="/admin/products/new" class="btn btn-primary">
+                        <i class="fas fa-plus me-1"></i>Добавить товар
+                    </a>
+                </div>
+
+                <!-- Сообщения -->
+                <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <span th:text="${success}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <!-- Фильтры -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <form th:action="@{/admin/products}" method="get" class="row g-3">
+                            <div class="col-md-3">
+                                <label class="form-label">Категория</label>
+                                <select name="category" class="form-select">
+                                    <option value="">Все категории</option>
+                                    <option th:each="category : ${categories}" th:value="${category}"
+                                        th:text="${category}" th:selected="${currentCategory == category}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Бренд</label>
+                                <select name="brand" class="form-select">
+                                    <option value="">Все бренды</option>
+                                    <option th:each="brand : ${brands}" th:value="${brand}" th:text="${brand}"
+                                        th:selected="${currentBrand == brand}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Поиск</label>
+                                <input type="text" name="name" class="form-control" th:value="${currentName}"
+                                    placeholder="Название товара...">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">&nbsp;</label>
+                                <div class="d-grid">
+                                    <button type="submit" class="btn btn-primary">Применить</button>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="showDeleted"
+                                        th:checked="${showDeleted}" id="showDeleted">
+                                    <label class="form-check-label" for="showDeleted">
+                                        Показать удаленные товары
+                                    </label>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Таблица товаров -->
+                <div class="card">
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>
+                                            <input type="checkbox" id="selectAll">
+                                        </th>
+                                        <th>Изображение</th>
+                                        <th>Название</th>
+                                        <th>Категория</th>
+                                        <th>Бренд</th>
+                                        <th>Цена</th>
+                                        <th>Количество</th>
+                                        <th>Статус</th>
+                                        <th>Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="product : ${products}">
+                                        <td>
+                                            <input type="checkbox" th:value="${product.id}" class="product-checkbox">
+                                        </td>
+                                        <td>
+                                            <img th:src="${product.imageUrl ?: '/images/placeholder.jpg'}"
+                                                class="rounded" style="width: 50px; height: 50px; object-fit: cover;">
+                                        </td>
+                                        <td th:text="${product.name}"></td>
+                                        <td th:text="${product.category}"></td>
+                                        <td th:text="${product.brand}"></td>
+                                        <td th:text="${'₽' + #numbers.formatDecimal(product.price, 1, 2)}"></td>
+                                        <td th:text="${product.stockQuantity}"></td>
+                                        <td>
+                                            <span th:if="${product.deleted}" class="badge bg-danger">Удален</span>
+                                            <span th:if="${!product.deleted}" class="badge bg-success">Активен</span>
+                                        </td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <a th:href="@{/admin/products/{id}/edit(id=${product.id})}"
+                                                    class="btn btn-outline-primary" th:if="${!product.deleted}">
+                                                    <i class="fas fa-edit"></i>
+                                                </a>
+                                                <form th:action="@{/admin/products/{id}/delete(id=${product.id})}"
+                                                    method="post" class="d-inline" th:if="${!product.deleted}">
+                                                    <button type="submit" class="btn btn-outline-danger"
+                                                        onclick="return confirm('Удалить товар?')">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Групповые действия -->
+                        <div class="mt-3" id="bulkActions" style="display: none;">
+                            <form th:action="@{/admin/products/delete-multiple}" method="post" class="d-inline">
+                                <input type="hidden" name="ids" id="selectedIds">
+                                <button type="submit" class="btn btn-danger btn-sm"
+                                    onclick="return confirm('Удалить выбранные товары?')">
+                                    <i class="fas fa-trash me-1"></i>Удалить выбранные
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Очистка корзины -->
+                        <div th:if="${showDeleted}" class="mt-3">
+                            <form th:action="@{/admin/products/permanent-delete}" method="post">
+                                <button type="submit" class="btn btn-warning btn-sm"
+                                    onclick="return confirm('Очистить корзину? Это действие нельзя отменить.')">
+                                    <i class="fas fa-broom me-1"></i>Очистить корзину
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Групповой выбор товаров
+        document.getElementById('selectAll').addEventListener('change', function () {
+            const checkboxes = document.querySelectorAll('.product-checkbox');
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = this.checked;
+            });
+            toggleBulkActions();
+        });
+
+        document.querySelectorAll('.product-checkbox').forEach(checkbox => {
+            checkbox.addEventListener('change', toggleBulkActions);
+        });
+
+        function toggleBulkActions() {
+            const checkedBoxes = document.querySelectorAll('.product-checkbox:checked');
+            const bulkActions = document.getElementById('bulkActions');
+            const selectedIds = document.getElementById('selectedIds');
+
+            if (checkedBoxes.length > 0) {
+                bulkActions.style.display = 'block';
+                selectedIds.value = Array.from(checkedBoxes).map(cb => cb.value).join(',');
+            } else {
+                bulkActions.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+
+</html>

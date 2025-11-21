@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ошибка</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body>
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-6 text-center">
+                <div class="card">
+                    <div class="card-body">
+                        <h1 class="display-1 text-danger" th:text="${errorCode}">Ошибка</h1>
+                        <h3 th:text="${errorMessage}">Произошла ошибка</h3>
+                        <p class="text-muted">Извините, произошла непредвиденная ошибка</p>
+                        <a th:href="@{/home}" class="btn btn-primary mt-3">На главную</a>
+                        <a th:href="@{/}" class="btn btn-secondary mt-3">Вернуться назад</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

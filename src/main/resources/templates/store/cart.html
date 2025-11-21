@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Корзина - SportNutrition</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-dumbbell me-2"></i>SportNutrition
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/store">
+                    <i class="fas fa-store me-1"></i>Магазин
+                </a>
+                <div sec:authorize="isAuthenticated()" class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-user me-1"></i>
+                        <span sec:authentication="name"></span>
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="/cart">
+                                <i class="fas fa-shopping-cart me-2"></i>Корзина
+                                <span th:if="${totalItems != null && totalItems > 0}"
+                                    class="badge bg-primary rounded-pill" th:text="${totalItems}"></span>
+                            </a></li>
+                        <li><a class="dropdown-item" href="/orders">
+                                <i class="fas fa-list-alt me-2"></i>Мои заказы
+                            </a></li>
+                        <li>
+                            <hr class="dropdown-divider">
+                        </li>
+                        <li sec:authorize="hasRole('ADMIN')">
+                            <a class="dropdown-item" href="/admin/products">
+                                <i class="fas fa-cog me-2"></i>Админ панель
+                            </a>
+                        </li>
+                        <li>
+                            <form th:action="@{/logout}" method="post" class="d-inline">
+                                <button type="submit" class="dropdown-item">
+                                    <i class="fas fa-sign-out-alt me-2"></i>Выйти
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-md-8">
+                <h2 class="mb-4">
+                    <i class="fas fa-shopping-cart me-2"></i>Корзина
+                </h2>
+
+                <!-- Сообщения -->
+                <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <span th:text="${success}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <span th:text="${error}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <!-- Если корзина пуста -->
+                <div th:if="${cart == null || #lists.isEmpty(cart.items)}" class="text-center py-5">
+                    <i class="fas fa-shopping-cart fa-4x text-muted mb-3"></i>
+                    <h3>Корзина пуста</h3>
+                    <p class="text-muted mb-4">Добавьте товары из магазина</p>
+                    <a href="/store" class="btn btn-primary btn-lg">
+                        <i class="fas fa-store me-2"></i>Перейти в магазин
+                    </a>
+                </div>
+
+                <!-- Список товаров в корзине -->
+                <div th:if="${cart != null && !#lists.isEmpty(cart.items)}">
+                    <div th:each="item : ${cart.items}" class="card mb-3">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-md-2">
+                                    <img th:src="${item.product.imageUrl ?: '/images/placeholder.jpg'}"
+                                        class="img-fluid rounded" alt="Product image"
+                                        style="height: 80px; object-fit: cover;">
+                                </div>
+                                <div class="col-md-4">
+                                    <h5 class="card-title" th:text="${item.product.name}"></h5>
+                                    <p class="card-text text-muted" th:text="${item.product.brand}"></p>
+                                </div>
+                                <div class="col-md-2">
+                                    <p class="card-text"
+                                        th:text="${'₽' + #numbers.formatDecimal(item.product.price, 1, 2)}"></p>
+                                </div>
+                                <div class="col-md-2">
+                                    <form th:action="@{/cart/update}" method="post" class="d-flex align-items-center">
+                                        <input type="hidden" name="productId" th:value="${item.product.id}">
+                                        <input type="number" name="quantity" th:value="${item.quantity}"
+                                            class="form-control form-control-sm" min="1" max="10" style="width: 70px;">
+                                        <button type="submit" class="btn btn-sm btn-outline-primary ms-2">
+                                            <i class="fas fa-sync-alt"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                                <div class="col-md-2">
+                                    <p class="card-text fw-bold"
+                                        th:text="${'₽' + #numbers.formatDecimal(item.totalPrice, 1, 2)}"></p>
+                                    <form th:action="@{/cart/remove}" method="post" class="d-inline">
+                                        <input type="hidden" name="productId" th:value="${item.product.id}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="fas fa-trash"></i> Удалить
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Кнопки управления корзиной -->
+                    <div class="d-flex justify-content-between mb-4">
+                        <a href="/store" class="btn btn-outline-primary">
+                            <i class="fas fa-arrow-left me-1"></i>Продолжить покупки
+                        </a>
+                        <form th:action="@{/cart/clear}" method="post">
+                            <button type="submit" class="btn btn-outline-danger">
+                                <i class="fas fa-trash me-1"></i>Очистить корзину
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Боковая панель с итогами -->
+            <div th:if="${cart != null && !#lists.isEmpty(cart.items)}" class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Итоги заказа</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Товаров:</span>
+                            <span th:text="${totalItems}"></span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-3">
+                            <span>Общая стоимость:</span>
+                            <span class="fw-bold" th:text="${'₽' + #numbers.formatDecimal(totalPrice, 1, 2)}"></span>
+                        </div>
+                        <hr>
+
+                        <!-- Форма оформления заказа -->
+                        <form th:action="@{/orders/create}" method="post">
+                            <div class="mb-3">
+                                <label for="customerName" class="form-label">Имя *</label>
+                                <input type="text" class="form-control" id="customerName" name="customerName" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="customerEmail" class="form-label">Email *</label>
+                                <input type="email" class="form-control" id="customerEmail" name="customerEmail"
+                                    required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="customerPhone" class="form-label">Телефон *</label>
+                                <input type="tel" class="form-control" id="customerPhone" name="customerPhone" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="shippingAddress" class="form-label">Адрес доставки *</label>
+                                <textarea class="form-control" id="shippingAddress" name="shippingAddress" rows="3"
+                                    required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-success w-100 btn-lg">
+                                <i class="fas fa-credit-card me-2"></i>Оформить заказ
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
